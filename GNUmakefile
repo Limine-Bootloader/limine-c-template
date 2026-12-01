@@ -222,4 +222,4 @@ clean:
 .PHONY: distclean
 distclean:
 	$(MAKE) -C kernel distclean
-	rm -rf iso_root *.iso *.hdd limine-binary limine-binary.tar.gz edk2-ovmf-bins edk2-ovmf-bins.tar.gz
+	rm -rf iso_root $(IMAGE_NAME:$(ARCH)=*).iso $(IMAGE_NAME:$(ARCH)=*).hdd limine-binary limine-binary.tar.gz edk2-ovmf-bins edk2-ovmf-bins.tar.gz
