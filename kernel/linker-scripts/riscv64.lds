@@ -55,6 +55,15 @@ SECTIONS
     /* Move to the next memory page for .data */
     . = ALIGN(CONSTANT(MAXPAGESIZE));
 
+    /* The GOT, which some code loads addresses from, and some linkers always create. */
+    .got : {
+        *(.got)
+    } :data
+
+    .got.plt : {
+        *(.got.plt)
+    } :data
+
     .data : {
         *(.data .data.*)
         *(.sdata .sdata.*)
@@ -71,12 +80,10 @@ SECTIONS
     } :data
 
     /* Discard .note.* and .eh_frame* since they may cause issues on some hosts, */
-    /* the GOT, which nothing in the kernel needs but some linkers create, and */
-    /* .riscv.attributes, as linkers add a program header for it. */
+    /* and .riscv.attributes, as linkers add a program header for it. */
     /DISCARD/ : {
         *(.eh_frame*)
         *(.note .note.*)
-        *(.got .got.*)
         *(.riscv.attributes)
     }
 }
