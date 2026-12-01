@@ -153,7 +153,7 @@ limine-binary/limine.c: limine-binary.tar.gz
 # after them, which are compared here and remade when they differ. They are
 # made after extracting, which removes them.
 override VARSFILES := $(addprefix limine-binary/,HOST_CC HOST_CFLAGS HOST_CPPFLAGS HOST_LDFLAGS HOST_LIBS)
-override CHANGED_VARSFILES := $(foreach f,$(VARSFILES),$(shell printf '%s\n' '$(subst ','\'',$($(notdir $(f))))' | cmp -s - $(f) 2>/dev/null || echo $(f)))
+override CHANGED_VARSFILES := $(foreach f,$(VARSFILES),$(shell test "x$$(cat $(f) 2>/dev/null)" = 'x$(subst ','\'',$($(notdir $(f))))' || echo $(f)))
 .PHONY: FORCE
 FORCE:
 $(CHANGED_VARSFILES): FORCE
