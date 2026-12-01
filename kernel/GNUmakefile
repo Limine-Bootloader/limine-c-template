@@ -67,7 +67,8 @@ LDFLAGS :=
 override BUILD_GOALS := $(filter-out clean distclean uninstall,$(or $(MAKECMDGOALS),all))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
-# helper, which records the flags as given, before the internal ones.
+# helper, which records the flags as given, before the internal ones, and
+# makes Clang target the architecture.
 ifneq ($(BUILD_GOALS),)
     ifeq ($(wildcard .deps-obtained),)
         $(error Please run the ./get-deps script first)
@@ -192,8 +193,8 @@ ifeq ($(ARCH),loongarch64)
     override TCH_TARGET_MACRO := __loongarch_grlen=64
 endif
 
-# Check the toolchain with the internal flags, which also makes Clang target
-# the architecture and link with LLD unless LDFLAGS picks another linker.
+# Check the toolchain with the internal flags, which also makes Clang link
+# with LLD unless LDFLAGS picks another linker.
 ifneq ($(BUILD_GOALS),)
     include gmake-toolchain-helper/check.mk
 endif
@@ -310,7 +311,7 @@ all: bin-$(ARCH)/$(OUTPUT)
 
 # Each kind of file depends on records of the variables it is built with,
 # named after them, which the toolchain helper remakes when they change.
-override TCH_RECORDS := $(addprefix obj-$(ARCH)/,CC CFLAGS CPPFLAGS LDFLAGS)
+override TCH_RECORDS := $(addprefix obj-$(ARCH)/,CC CFLAGS CPPFLAGS LDFLAGS OBJ)
 ifeq ($(ARCH),x86_64)
 override TCH_RECORDS += obj-$(ARCH)/NASMFLAGS
 endif
@@ -319,7 +320,7 @@ ifneq ($(BUILD_GOALS),)
 endif
 
 # Link rules for the final executable.
-bin-$(ARCH)/$(OUTPUT): GNUmakefile obj-$(ARCH)/CC obj-$(ARCH)/CFLAGS obj-$(ARCH)/LDFLAGS linker-scripts/$(ARCH).lds $(OBJ)
+bin-$(ARCH)/$(OUTPUT): GNUmakefile obj-$(ARCH)/CC obj-$(ARCH)/CFLAGS obj-$(ARCH)/LDFLAGS obj-$(ARCH)/OBJ linker-scripts/$(ARCH).lds $(OBJ)
 	mkdir -p "$(dir $@)"
 	$(CC) $(CFLAGS) $(LDFLAGS) $(OBJ) -o $@
 
