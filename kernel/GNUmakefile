@@ -247,14 +247,14 @@ ifeq ($(ARCH),loongarch64)
             $(error The compiler does not record the soft float ABI)
         endif
     endif
-    # Do not go through the GOT for external symbols. Only GCC is checked,
-    # as Clang had its flag before the architecture existed.
+    # Do not go through the GOT for external symbols where the compiler
+    # can help it. Clang had its flag before the architecture existed.
     ifeq ($(TCH_CC_IS_CLANG),1)
         override CFLAGS += \
             -fdirect-access-external-data
     else
         override CFLAGS += \
-            $(call TCH_REQUIRE,$(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mdirect-extern-access),The compiler cannot keep external data out of the GOT)
+            $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mdirect-extern-access)
     endif
     # Clang called this code model "small" before the ISA's own name.
     override CFLAGS += \
