@@ -239,8 +239,8 @@ ifeq ($(ARCH),loongarch64)
     # the ABI out of the ELF header it writes. LTO is turned off for the
     # check, as it would write bitcode with no such header instead.
     ifeq ($(TCH_CC_IS_CLANG),1)
-        override CC_FLOAT_ABI := $(shell $(call TCH_COMPILE,CC,-fno-lto -c -o -) | od -A n -t x1 -j 48 -N 1)
-        ifeq ($(filter %1,$(CC_FLOAT_ABI)),)
+        override CC_FLOAT_ABI := $(shell $(call TCH_COMPILE,CC,-fno-lto -c -o -) | od -A n -t x1 -j 48 -N 1 2>/dev/null)
+        ifneq ($(filter-out %1,$(CC_FLOAT_ABI)),)
             $(error The compiler does not record the soft float ABI)
         endif
     endif
