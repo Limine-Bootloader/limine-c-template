@@ -176,8 +176,8 @@ ifeq ($(ARCH),riscv64)
     override LDFLAGS += \
         -Wl,-m,elf64lriscv
     override TCH_TARGET_MACRO := __riscv_xlen=64
-    # Older LLDs do not relax, which alignment relies on.
-    override TCH_MIN_LLD := 15
+    # LLD 9 misaligns code that is left to linker relaxation to align.
+    override TCH_MIN_LLD := 10
 endif
 ifeq ($(ARCH),loongarch64)
     # -msoft-float, unlike -mfpu=none, also overrides a -mdouble-float or
