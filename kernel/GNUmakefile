@@ -77,7 +77,7 @@ ifneq ($(BUILD_GOALS),)
     # The oldest versions that the build and its dependencies work with.
     override TCH_MIN_GCC := 4.8
     override TCH_MIN_CLANG := 6
-    override TCH_MIN_LLD := 4
+    override TCH_MIN_LLD := 6
     override TCH_CROSS_HINT := use TOOLCHAIN=llvm or a cross compiler for $(ARCH) with TOOLCHAIN_PREFIX
     include gmake-toolchain-helper/init.mk
 endif
