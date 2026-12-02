@@ -67,8 +67,7 @@ LDFLAGS :=
 override BUILD_GOALS := $(filter-out clean distclean uninstall,$(or $(value MAKECMDGOALS),all))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
-# helper, which records the flags as given, before the internal ones, and
-# makes Clang target the architecture.
+# helper, which makes Clang target the architecture.
 ifneq ($(BUILD_GOALS),)
     ifeq ($(wildcard .deps-obtained),)
         $(error Please run the ./get-deps script first)
@@ -79,7 +78,6 @@ ifneq ($(BUILD_GOALS),)
     override TCH_MIN_GCC := 4.8
     override TCH_MIN_CLANG := 6
     override TCH_MIN_LLD := 4
-    override TCH_SELECTORS := TOOLCHAIN TOOLCHAIN_PREFIX
     override TCH_CROSS_HINT := use TOOLCHAIN=llvm or a cross compiler for $(ARCH) with TOOLCHAIN_PREFIX
     include gmake-toolchain-helper/init.mk
 endif
@@ -218,10 +216,9 @@ ifeq ($(ARCH),aarch64)
         override CFLAGS += \
             $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mabi=lp64)
     endif
-    # Only the linker can work around Cortex-A53 erratum 843419, so
-    # require one that can.
+    # Only the linker can work around Cortex-A53 erratum 843419.
     override LDFLAGS += \
-        $(call TCH_REQUIRE,$(call TCH_LINKER_HAS_FLAG,--fix-cortex-a53-843419),The linker cannot work around Cortex-A53 erratum 843419)
+        -Wl,--fix-cortex-a53-843419
 endif
 ifeq ($(ARCH),riscv64)
     # Clang called this code model "small" before the ISA's own name.
