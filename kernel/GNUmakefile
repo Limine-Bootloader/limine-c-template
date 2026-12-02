@@ -21,7 +21,7 @@ PREFIX := /usr/local
 
 # Check if the architecture is supported, unless only running distclean,
 # which does not use it.
-ifneq ($(filter-out distclean,$(or $(MAKECMDGOALS),all)),)
+ifneq ($(filter-out distclean,$(or $(value MAKECMDGOALS),all)),)
     ifeq ($(filter $(ARCH),aarch64 loongarch64 riscv64 x86_64),)
         $(error Architecture $(ARCH) not supported)
     endif
@@ -64,7 +64,7 @@ LDFLAGS :=
 
 # The goals other than cleaning and uninstalling, which need neither the
 # dependencies nor a toolchain.
-override BUILD_GOALS := $(filter-out clean distclean uninstall,$(or $(MAKECMDGOALS),all))
+override BUILD_GOALS := $(filter-out clean distclean uninstall,$(or $(value MAKECMDGOALS),all))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
 # helper, which records the flags as given, before the internal ones, and
