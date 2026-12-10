@@ -54,7 +54,7 @@ clone_repo_commit \
 clone_repo_commit \
     https://github.com/osdev0/gmake-toolchain-helper.git \
     gmake-toolchain-helper \
-    463d7e546ea95b967adb52a1c77c89fe38e26eac
+    460ef039099b13b5e82760149d9ddde4cc1cecd2
 
 clone_repo_commit \
     https://github.com/Limine-Bootloader/limine-protocol.git \

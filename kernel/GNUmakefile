@@ -223,7 +223,7 @@ endif
 ifeq ($(ARCH),riscv64)
     # Clang called this code model "small" before the ISA's own name.
     override CFLAGS += \
-        $(or $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=medlow,-mcode-model),$(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=small,-mcode-model))
+        $(or $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=medlow),$(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=small))
     # Many cores trap unaligned accesses for the firmware to emulate.
     # Compilers without the flag never make them.
     override CFLAGS += \
@@ -255,7 +255,7 @@ ifeq ($(ARCH),loongarch64)
     endif
     # Clang called this code model "small" before the ISA's own name.
     override CFLAGS += \
-        $(or $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=normal,-mcode-model),$(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=small,-mcode-model))
+        $(or $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=normal),$(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=small))
     # Some Clangs do not record the LoongArch ABI in LTO objects, so pass
     # it to LTO if the IR does not record it.
     ifeq ($(TCH_CC_IS_CLANG),1)
