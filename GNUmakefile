@@ -24,6 +24,7 @@ ifeq ($(ARCH),x86_64)
     QEMU_CPU :=
 else
     QEMU_MACHINE := -M virt
+    QEMU_CPU :=
     ifeq ($(ARCH),aarch64)
         QEMU_CPU := -cpu cortex-a72
     endif
