@@ -171,15 +171,17 @@ ifeq ($(ARCH),aarch64)
     override TCH_TARGET_MACRO := __aarch64__
 endif
 ifeq ($(ARCH),riscv64)
-    # Compilers reject this instruction set with control flow protection on.
-    override CFLAGS += \
-        $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fcf-protection=none)
     override TCH_TARGET_FLAGS := -mabi=lp64 -march=rv64imac
-    # Name Zicsr and Zifencei only if the compiler knows them, as older
-    # ones have them in the base ISA. The whole compile is checked, as the
-    # flag is not always named when an instruction set is rejected.
-    override CFLAGS += \
-        $(or $(call TCH_DRIVER_COMPILES_WITH,CC,-mabi=lp64 -march=rv64imac_zicsr_zifencei),$(TCH_TARGET_FLAGS))
+    ifneq ($(BUILD_GOALS),)
+        # Compilers reject this ISA with control flow protection on.
+        override CFLAGS += \
+            $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fcf-protection=none)
+        # Name Zicsr and Zifencei only if the compiler knows them, as older
+        # ones have them in the base ISA. The whole compile is checked, as the
+        # flag is not always named when an instruction set is rejected.
+        override CFLAGS += \
+            $(or $(call TCH_DRIVER_COMPILES_WITH,CC,-mabi=lp64 -march=rv64imac_zicsr_zifencei),$(TCH_TARGET_FLAGS))
+    endif
     override LDFLAGS += \
         -Wl,-m,elf64lriscv
     override TCH_TARGET_MACRO := __riscv_xlen=64
@@ -198,94 +200,92 @@ ifeq ($(ARCH),loongarch64)
     override TCH_TARGET_MACRO := __loongarch_grlen=64
 endif
 
-# Check the toolchain with the internal flags, which also makes Clang link
-# with LLD unless LDFLAGS picks another linker.
+# Check the toolchain, and add the flags that depend on it, for the goals that
+# build something.
 ifneq ($(BUILD_GOALS),)
+    # Check the toolchain with the internal flags, which also makes Clang link
+    # with LLD unless LDFLAGS picks another linker.
     include gmake-toolchain-helper/check.mk
-endif
 
-# Flags that depend on the toolchain. When nothing is to be built, the
-# helper is not included: its macros expand to nothing, and TCH_CC_IS_CLANG
-# and TCH_CC_LTO are empty.
-override CFLAGS += \
-    $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fno-stack-clash-protection)
+    # Flags that depend on the toolchain.
+    override CFLAGS += \
+        $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fno-stack-clash-protection)
 
-# Architecture specific flags that depend on the toolchain.
-ifeq ($(ARCH),x86_64)
-    override CFLAGS += \
-        $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fcf-protection=none)
-endif
-ifeq ($(ARCH),aarch64)
-    override CFLAGS += \
-        $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mbranch-protection=none)
-    # Clang does not take this ABI name.
-    ifneq ($(TCH_CC_IS_CLANG),1)
+    # Architecture specific flags that depend on the toolchain.
+    ifeq ($(ARCH),x86_64)
         override CFLAGS += \
-            $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mabi=lp64)
+            $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fcf-protection=none)
     endif
-    # Only the linker can work around Cortex-A53 erratum 843419.
-    override LDFLAGS += \
-        -Wl,--fix-cortex-a53-843419
-endif
-ifeq ($(ARCH),riscv64)
-    # Clang called this code model "small" before the ISA's own name.
-    override CFLAGS += \
-        $(or $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=medlow),$(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=small))
-    # Many cores trap unaligned accesses for the firmware to emulate.
-    # Compilers without the flag never make them.
-    override CFLAGS += \
-        $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mstrict-align)
-    # Keep linker relaxation away from gp, which nothing sets up. Linkers
-    # without the flag only use gp if the script defines __global_pointer$.
-    override LDFLAGS += \
-        $(call TCH_LINKER_HAS_FLAG,--no-relax-gp)
-endif
-ifeq ($(ARCH),loongarch64)
-    # Clang 16 takes the soft float flags but still records the double
-    # float ABI, which no linker mixes with soft float objects, so read
-    # the ABI out of the ELF header it writes. LTO is turned off for the
-    # check, as it would write bitcode with no such header instead.
-    ifeq ($(TCH_CC_IS_CLANG),1)
-        override CC_FLOAT_ABI := $(shell $(call TCH_COMPILE,CC,-fno-lto -c -o -) | od -A n -t x1 -j 48 -N 1 2>/dev/null)
-        ifneq ($(filter-out %1,$(CC_FLOAT_ABI)),)
-            $(error The compiler does not record the soft float ABI)
+    ifeq ($(ARCH),aarch64)
+        override CFLAGS += \
+            $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mbranch-protection=none)
+        # Clang does not take this ABI name.
+        ifneq ($(TCH_CC_IS_CLANG),1)
+            override CFLAGS += \
+                $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mabi=lp64)
         endif
+        # Only the linker can work around Cortex-A53 erratum 843419.
+        override LDFLAGS += \
+            -Wl,--fix-cortex-a53-843419
     endif
-    # Do not go through the GOT for external symbols where the compiler
-    # can help it. Clang had its flag before the architecture existed.
-    ifeq ($(TCH_CC_IS_CLANG),1)
+    ifeq ($(ARCH),riscv64)
+        # Clang called this code model "small" before the ISA's own name.
         override CFLAGS += \
-            -fdirect-access-external-data
-    else
+            $(or $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=medlow),$(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=small))
+        # Many cores trap unaligned accesses for the firmware to emulate.
+        # Compilers without the flag never make them.
         override CFLAGS += \
-            $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mdirect-extern-access)
+            $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mstrict-align)
+        # Keep linker relaxation away from gp, which nothing sets up. Linkers
+        # without the flag only use gp if the script defines __global_pointer$.
+        override LDFLAGS += \
+            $(call TCH_LINKER_HAS_FLAG,--no-relax-gp)
     endif
-    # Clang called this code model "small" before the ISA's own name.
-    override CFLAGS += \
-        $(or $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=normal),$(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=small))
-    # Some Clangs do not record the LoongArch ABI in LTO objects, so pass
-    # it to LTO if the IR does not record it.
-    ifeq ($(TCH_CC_IS_CLANG),1)
-        ifeq ($(TCH_CC_LTO),1)
-            override CC_LTO_HAS_ABI := $(shell ! $(call TCH_COMPILE,CC,-S -emit-llvm -o -) | grep -q target-abi; echo $$?)
-            ifneq ($(CC_LTO_HAS_ABI),1)
-                override LDFLAGS += \
-                    -Wl,-plugin-opt=-target-abi=lp64s
+    ifeq ($(ARCH),loongarch64)
+        # Clang 16 takes the soft float flags but still records the double
+        # float ABI, which no linker mixes with soft float objects, so read
+        # the ABI out of the ELF header it writes. LTO is turned off for the
+        # check, as it would write bitcode with no such header instead.
+        ifeq ($(TCH_CC_IS_CLANG),1)
+            override CC_FLOAT_ABI := $(shell $(call TCH_COMPILE,CC,-fno-lto -c -o -) | od -A n -t x1 -j 48 -N 1 2>/dev/null)
+            ifneq ($(filter-out %1,$(CC_FLOAT_ABI)),)
+                $(error The compiler does not record the soft float ABI)
+            endif
+        endif
+        # Do not go through the GOT for external symbols where the compiler
+        # can help it. Clang had its flag before the architecture existed.
+        ifeq ($(TCH_CC_IS_CLANG),1)
+            override CFLAGS += \
+                -fdirect-access-external-data
+        else
+            override CFLAGS += \
+                $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mdirect-extern-access)
+        endif
+        # Clang called this code model "small" before the ISA's own name.
+        override CFLAGS += \
+            $(or $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=normal),$(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mcmodel=small))
+        # Some Clangs do not record the LoongArch ABI in LTO objects, so pass
+        # it to LTO if the IR does not record it.
+        ifeq ($(TCH_CC_IS_CLANG),1)
+            ifeq ($(TCH_CC_LTO),1)
+                override CC_LTO_HAS_ABI := $(shell ! $(call TCH_COMPILE,CC,-S -emit-llvm -o -) | grep -q target-abi; echo $$?)
+                ifneq ($(CC_LTO_HAS_ABI),1)
+                    override LDFLAGS += \
+                        -Wl,-plugin-opt=-target-abi=lp64s
+                endif
             endif
         endif
     endif
-endif
 
-# Some compilers link static PIEs even when asked for -static, so pass
-# them -no-pie when linking if they support it, and tell the linker as
-# well, as the compiler does not always pass this on.
-override LDFLAGS += \
-    $(call TCH_DRIVER_HAS_LINK_FLAG,-no-pie)
-override LDFLAGS += \
-    $(call TCH_LINKER_HAS_FLAG,-no-pie)
+    # Some compilers link static PIEs even when asked for -static, so pass
+    # them -no-pie when linking if they support it, and tell the linker as
+    # well, as the compiler does not always pass this on.
+    override LDFLAGS += \
+        $(call TCH_DRIVER_HAS_LINK_FLAG,-no-pie)
+    override LDFLAGS += \
+        $(call TCH_LINKER_HAS_FLAG,-no-pie)
 
-# Check that the linker links correctly, now that the flags are final.
-ifneq ($(BUILD_GOALS),)
+    # Check that the linker links correctly, now that the flags are final.
     include gmake-toolchain-helper/link.mk
 endif
 
