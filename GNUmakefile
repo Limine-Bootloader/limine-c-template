@@ -7,6 +7,18 @@
 # Target architecture to build for. Default to x86_64.
 ARCH := x86_64
 
+# The goals to make: those given, as make itself records them, or else the
+# default one.
+override GOALS := $(if $(filter default,$(origin MAKECMDGOALS)),$(MAKECMDGOALS),all)
+
+# Check if the architecture is supported, unless only running distclean,
+# which does not use it.
+ifneq ($(filter-out distclean,$(GOALS)),)
+    ifeq ($(filter $(ARCH),aarch64 loongarch64 riscv64 x86_64),)
+        $(error Architecture $(ARCH) not supported)
+    endif
+endif
+
 # Default user QEMU flags. These are appended to the QEMU command calls.
 QEMUFLAGS := -m 2G
 
