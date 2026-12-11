@@ -19,9 +19,6 @@ ARCH := x86_64
 # Install prefix; /usr/local is a good, standard default pick.
 PREFIX := /usr/local
 
-# User controllable staging directory to install under. We set none by default.
-DESTDIR :=
-
 # The goals to make: those given, as make itself records them, or else the
 # default one.
 override GOALS := $(if $(filter default,$(origin MAKECMDGOALS)),$(MAKECMDGOALS),all)
