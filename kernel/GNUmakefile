@@ -81,7 +81,7 @@ ifneq ($(BUILD_GOALS),)
     # The oldest versions that the build and its dependencies work with.
     override TCH_MIN_GCC := 4.8
     override TCH_MIN_CLANG := 6
-    override TCH_MIN_LLD := 6
+    override TCH_MIN_DRIVER_LD_LLD := 6
     override TCH_CROSS_HINT := use TOOLCHAIN=llvm or a cross compiler for $(ARCH) with TOOLCHAIN_PREFIX
     include gmake-toolchain-helper/init.mk
 endif
@@ -183,7 +183,7 @@ ifeq ($(ARCH),riscv64)
         -Wl,-m,elf64lriscv
     override TCH_TARGET_MACRO := __riscv_xlen=64
     # LLD 9 misaligns code that is left to linker relaxation to align.
-    override TCH_MIN_LLD := 10
+    override TCH_MIN_DRIVER_LD_LLD := 10
 endif
 ifeq ($(ARCH),loongarch64)
     # -msoft-float, unlike -mfpu=none, also overrides a -mdouble-float or
