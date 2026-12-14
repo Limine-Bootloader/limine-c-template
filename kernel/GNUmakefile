@@ -71,13 +71,15 @@ LDFLAGS :=
 override BUILD_GOALS := $(filter-out clean distclean uninstall,$(GOALS))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
-# helper, which makes Clang target the architecture.
+# helper, which makes Clang target the architecture and link with LLD.
 ifneq ($(BUILD_GOALS),)
     ifeq ($(wildcard .deps-obtained),)
         $(error Please run the ./get-deps script first)
     endif
     override TCH_ARCH := $(ARCH)
     override TCH_CLANG_TARGET := $(ARCH)-unknown-none-elf
+    override TCH_CLANG_LD := lld
+    override TCH_FORMAT := ELF
     # The oldest versions that the build and its dependencies work with.
     override TCH_MIN_GCC := 4.8
     override TCH_MIN_CLANG := 6
@@ -282,7 +284,9 @@ ifneq ($(BUILD_GOALS),)
     override LDFLAGS += \
         $(call TCH_LINKER_HAS_FLAG,-no-pie)
 
-    # Check that the linker links correctly, now that the flags are final.
+    # Check that the linker links correctly, now that the flags are final,
+    # and follows linker scripts, as the build links with its own.
+    override TCH_LINKER_SCRIPT := 1
     include gmake-toolchain-helper/link.mk
 endif
 
