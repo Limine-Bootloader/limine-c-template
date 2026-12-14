@@ -177,9 +177,11 @@ ifeq ($(ARCH),riscv64)
             $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fcf-protection=none)
         # Name Zicsr and Zifencei only if the compiler knows them, as older
         # ones have them in the base ISA. The whole compile is checked, as the
-        # flag is not always named when an instruction set is rejected.
+        # flag is not always named when an instruction set is rejected. GNU as
+        # 2.38 and later do not have them there, unless told to follow the ISA
+        # spec that did, which older ones do not know of.
         override CFLAGS += \
-            $(or $(call TCH_DRIVER_COMPILES_WITH,CC,-mabi=lp64 -march=rv64imac_zicsr_zifencei),$(TCH_TARGET_FLAGS))
+            $(or $(call TCH_DRIVER_COMPILES_WITH,CC,-mabi=lp64 -march=rv64imac_zicsr_zifencei),$(TCH_TARGET_FLAGS) $(call TCH_DRIVER_COMPILES_WITH,CC,-Wa$(TCH_COMMA)-misa-spec=2.2))
     endif
     override LDFLAGS += \
         -Wl,-m,elf64lriscv
